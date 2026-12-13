@@ -450,3 +450,37 @@ body:not(.revealed) { overflow: hidden; }
   .voice-card { opacity: 1; transform: none; animation: none !important; }
   .wish-card.show { animation: none; opacity: 1; transform: none; }
 }
+/* ---- Locked button ---- */
+.invite-btn:disabled {
+  cursor: not-allowed;
+  color: var(--ink);
+  background: linear-gradient(120deg, #6b3a2e, #8a4d3d);
+  box-shadow: none;
+  animation: fadeUp .8s 1.1s both;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.invite-btn:disabled:hover { transform: none; }
+
+/* ---- Heading hidden behind balloons ---- */
+.hero { position: relative; }
+.hero .hb, .hero .age-move, .hero .hero-sub { transition: opacity 1.6s ease .5s; }
+.hero.covered .hb, .hero.covered .age-move, .hero.covered .hero-sub { opacity: 0; transition: none; }
+
+.cover { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.cb {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  opacity: 0;
+  animation: cbPop .7s cubic-bezier(.2, 1.4, .4, 1) var(--pd) forwards;
+}
+@keyframes cbPop {
+  from { opacity: 0; transform: scale(.2) translateY(30px); }
+  to   { opacity: 1; transform: none; }
+}
+.cb.go { animation: cbAway var(--dur) cubic-bezier(.4, 0, .8, .6) var(--delay) forwards; }
+@keyframes cbAway {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to   { opacity: 1; transform: translate3d(var(--dx), -170vh, 0); }
+}

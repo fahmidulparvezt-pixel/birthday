@@ -13,11 +13,15 @@ const PHOTOS = Object.keys(photoModules).sort().map((k) => photoModules[k]);
 const SLIDE_TICK_MS = 1000;        // one square swaps (blur out / blur in) every tick
 const VOICE_DELAY_MS = 1800;       // voice starts shortly after reveal
 
-const BG_VOLUME_START = 0.35;      // before the voice
-const BG_VOLUME_DUCKED = 0.12;     // while voice plays (10–15%)
-const BG_VOLUME_AFTER = 0.25;      // soft music during final wish
+const BG_VOLUME_START = 0.2;      // before the voice
+const BG_VOLUME_DUCKED = 0.07;     // while voice plays (10–15%)
+const BG_VOLUME_AFTER = 0.15;      // soft music during final wish
 
-const BALLOON_COLORS = ['#ffb3d1', '#cdb4ff', '#a9d8ff', '#ffcfb0', '#fff0a8', '#b8a2f0'];
+const BALLOON_COLORS = [
+  '#e11d2e', '#b3121f', '#ff3b4e',   // red
+  '#17171b', '#2b2b31',              // black
+  '#ffb3d1', '#f3c98b',              // blush pink, gold (theme er sathe milanor jonno)
+];
 const CONFETTI_COLORS = ['#ff7eb3', '#c58bff', '#7ec8ff', '#ffb38a', '#ffe27a', '#8fe3c0', '#ff9ec7'];
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -50,6 +54,38 @@ const els = {
 };
 
 const timers = { hearts: null, balloons: null, confetti: null, slide: null };
+/* ------------------------------------------------------------------ *
+ *  12:00 AM lock  (change the date to the real birthday!)
+ *  +06:00 = Bangladesh time. Test with  yoursite.com/?open=1
+ * ------------------------------------------------------------------ */
+const UNLOCK_AT = new Date('2026-12-14T00:00:00+06:00').getTime();
+const BYPASS_LOCK = new URLSearchParams(location.search).has('open');
+const BTN_TEXT = els.startBtn.textContent.trim();
+let lockTimer = null;
+
+function formatLeft(ms) {
+  const t = Math.ceil(ms / 1000);
+  const d = Math.floor(t / 86400);
+  const h = String(Math.floor((t % 86400) / 3600)).padStart(2, '0');
+  const m = String(Math.floor((t % 3600) / 60)).padStart(2, '0');
+  const s = String(t % 60).padStart(2, '0');
+  return `${d > 0 ? d + 'd ' : ''}${h}:${m}:${s}`;
+}
+
+function tickLock() {
+  const left = UNLOCK_AT - Date.now();
+  if (BYPASS_LOCK || left <= 0) {
+    els.startBtn.disabled = false;
+    els.startBtn.textContent = BTN_TEXT;
+    clearInterval(lockTimer);
+    lockTimer = null;
+    return;
+  }
+  els.startBtn.disabled = true;
+  els.startBtn.textContent = `🔒 Opens in ${formatLeft(left)}`;
+}
+tickLock();
+if (els.startBtn.disabled) lockTimer = setInterval(tickLock, 1000);
 
 /* ------------------------------------------------------------------ *
  *  Invitation: floating hearts (limited DOM, auto-removed)
@@ -154,7 +190,7 @@ function showWish() {
 }
 
 function startVoice() {
-  els.voice.volume = 1;
+  els.voice.volume = 0.85;
   els.voice.muted = false;
   els.voice.currentTime = 0;
   const p = els.voice.play();
@@ -425,8 +461,69 @@ function startSlideshow() {
 /* ------------------------------------------------------------------ *
  *  Start the experience (one click)
  * ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------ *
+ *  Heading hidden behind balloons, then they float away
+ * ------------------------------------------------------------------ */
+function coverHeading() {
+  const hero = $('.hero');
+  if (!hero) return;
+
+  const cover = document.createElement('div');
+  cover.className = 'cover';
+  cover.setAttribute('aria-hidden', 'true');
+  hero.appendChild(cover);
+
+  const w = hero.offsetWidth;
+  const h = hero.offsetHeight;
+  const size = isSmall ? 66 : 86;
+  const step = Math.max(size * 0.78, Math.sqrt((w * h) / 40));
+  const cols = Math.ceil(w / step) + 1;
+  const rows = Math.ceil(h / step) + 1;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = c * step - step / 2 + rand(-8, 8) - size / 2 + step / 2;
+      const y = r * step - step / 2 + rand(-8, 8) - size / 2 + step / 2;
+
+      const cb = document.createElement('div');
+      cb.className = 'cb';
+      cb.style.setProperty('--x', `${x}px`);
+      cb.style.setProperty('--y', `${y}px`);
+      cb.style.setProperty('--pd', `${rand(0, 0.9)}s`);
+
+      const sway = document.createElement('div');
+      sway.className = 'b-sway';
+      const color = pick(BALLOON_COLORS);
+      sway.style.setProperty('--s', `${size * rand(0.85, 1.1)}px`);
+      sway.style.setProperty('--c', color);
+      sway.style.setProperty('--rot', `${rand(-12, 12)}deg`);
+      sway.style.setProperty('--sway-dur', `${rand(2.4, 4)}s`);
+
+      const body = document.createElement('div');
+      body.className = 'b-body';
+      const knot = document.createElement('div');
+      knot.className = 'b-knot';
+      sway.append(body, knot, makeString('#e6c9b8'));
+      cb.appendChild(sway);
+      cover.appendChild(cb);
+    }
+  }
+
+  // hold for a moment, then let them fly away and reveal the heading
+  setTimeout(() => {
+    hero.classList.remove('covered');
+    cover.querySelectorAll('.cb').forEach((el) => {
+      el.style.setProperty('--dur', `${rand(3.4, 5.2)}s`);
+      el.style.setProperty('--delay', `${rand(0, 0.9)}s`);
+      el.style.setProperty('--dx', `${rand(-70, 70)}px`);
+      el.classList.add('go');
+    });
+    setTimeout(() => cover.remove(), 7000);
+  }, 3400);
+}
 function startExperience() {
   // Audio must be kicked off synchronously inside the click.
+  
   startBackgroundMusic();
   unlockVoice();
 
@@ -440,7 +537,7 @@ function startExperience() {
     document.body.classList.add('revealed');
     els.reveal.classList.add('show');
     window.scrollTo(0, 0);
-
+    coverHeading();
     startFx();
     startSlideshow();
     els.voiceStatus.textContent = 'Starting in a moment…';
