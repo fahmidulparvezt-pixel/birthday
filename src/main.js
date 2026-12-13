@@ -11,7 +11,7 @@ const photoModules = import.meta.glob('./photos/*.{jpg,jpeg,png,webp,JPG,JPEG,PN
 });
 const PHOTOS = Object.keys(photoModules).sort().map((k) => photoModules[k]);
 const SLIDE_TICK_MS = 1000;        // one square swaps (blur out / blur in) every tick
-const VOICE_DELAY_MS = 5000;       // voice starts shortly after reveal
+const VOICE_DELAY_MS = 500;       // voice starts shortly after reveal
 
 const BG_VOLUME_START = 0.2;      // before the voice
 const BG_VOLUME_DUCKED = 0.07;     // while voice plays (10–15%)
